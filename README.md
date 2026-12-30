@@ -748,8 +748,8 @@ stateDiagram-v2
 |------------|------|-----------------|
 | 🔑 **Hardcoded Mapbox access token** | `mapboxgl.accessToken` is a literal public token committed directly in `scripts.js` | Move to a build-time environment variable / config file, and rotate the token before any production use |
 | 🌐 **No backend, no authentication** | Every "user" is anonymous and indistinguishable; anyone opening the file can post, rate or confirm as if they were any user | Would require a real backend with session/auth before this could go beyond a prototype |
-| 🧬 **Unescaped template-literal HTML injection** | `renderizarLista`, `renderizarComunidade`, `renderizarDetalheLocal` interpolate data (including free-text `post.texto` from the new-post form) directly into `innerHTML` | Sanitize/escape user-supplied text or switch to `textContent` assignment before accepting real user input |
-| 💾 **Unvalidated `localStorage` read** | `carregarPreferencias()` calls `JSON.parse(localStorage.getItem(...))` with no try/catch | A corrupted or tampered value throws uncaught and can break app boot; wrap in `try/catch` with a safe fallback |
+| 🧬 **HTML rendering of catalog data** | List and detail views render the bundled catalog through HTML templates | Bind future external catalog fields as text or DOM properties |
+| 💾 **Partially validated localStorage state** | `lerEstadoLocal()` catches malformed JSON and rejects non-object values, but valid objects are not checked field by field | Validate persisted preference fields and gamification counters before relying on them |
 | 📛 **No Content Security Policy** | `index.html` sets no CSP meta tag | Add a CSP restricting script/style/connect sources to self + Mapbox to reduce injection blast radius |
 | 🗺️ **Third-party map dependency with no SRI** | The Mapbox `<script>`/`<link>` tags have no `integrity`/`crossorigin` attributes | Add Subresource Integrity hashes, or self-host a pinned Mapbox build |
 | 🧪 **No input length limits** | Review text, post text and tags accept arbitrary length | Add client-side length caps to reduce abuse/DOM-bloat risk before any real deployment |
@@ -840,9 +840,9 @@ python3 -m http.server 8000
 <summary>▶️ <strong>Click to expand / collapse this section</strong></summary>
 
 > [!IMPORTANT]
-> There is **no test tooling, test runner, or test file anywhere in this repository**. No `package.json`, no `jest.config`, no `playwright.config`, no `cypress.json`, nothing under a `test/` or `__tests__/` directory. This section documents that fact plainly and proposes the suite this project should have.
+> The checked-in contract and behavior tests use the standard libraries of Python and Node.js.
 
-### Test Architecture (Proposed)
+### Additional Test Architecture (Proposed)
 
 ```mermaid
 flowchart TB
@@ -867,22 +867,14 @@ flowchart TB
 
 | File | Status |
 |------|--------|
-| *(none found)* | ⬜ Not present |
+| `tests/test_static_site.py` | HTML document and dialog contract |
+| `tests/site_behavior.test.js` | Search fallback, preference storage and plain-text post rendering |
 
-### Running the Tests (Proposed Setup)
+### Running the Tests
 
 ```bash
-# None of this exists yet — this is the setup that would need to be added:
-
-# 1. Add a package.json and install tooling
-npm init -y
-npm install --save-dev @axe-core/playwright playwright vitest
-
-# 2. Accessibility audit per screen (example)
-npx playwright test tests/a11y.spec.js
-
-# 3. Unit tests for the mock API filter logic
-npx vitest run tests/simularChamadaAPI.test.js
+python -m unittest discover --start-directory tests --pattern 'test_*.py' --verbose
+node --test tests/site_behavior.test.js
 ```
 
 ### Manual Acceptance Checklist
@@ -970,14 +962,14 @@ ls package.json 2>/dev/null || echo "no package.json present"
 <summary>▶️ <strong>Click to expand / collapse this section</strong></summary>
 
 > [!IMPORTANT]
-> This project is a UX/UI teaching prototype built to demonstrate a Design-Centered-User process and accessible front-end patterns. It intentionally has no backend, no persistence layer beyond `localStorage`, and no automated test suite.
+> This project is a UX/UI teaching prototype built to demonstrate a Design-Centered-User process and accessible front-end patterns. It intentionally has no backend, no persistence layer beyond `localStorage`, and two lightweight contract/behavior test suites; browser-level accessibility remains untested.
 
 | Category | Issue | Status |
 |----------|-------|--------|
 | 🔌 **No real backend** | `simularChamadaAPI()` is a hardcoded, in-memory mock; there is no server, no database, no network API for app data | ➕ Intentional |
 | 💾 **Partial persistence** | Only preferences and gamification counters survive a reload; reviews, new posts, likes and confirmation counts reset on refresh | ⚠️ Open |
-| 🔑 **Hardcoded Mapbox token** | A public demo token is committed directly in `scripts.js` | ⚠️ Open |
-| 🧪 **No automated tests** | No test runner, no test files, no CI configuration anywhere in the repo | ⚠️ Open |
+| 🔑 **Public Mapbox demo token** | A public demo token is embedded in `js/scripts.js`, as required for a static client | Use a project-specific public token restricted by allowed origins and required scopes | ⚠️ Open |
+| 🧪 **Limited automated tests** | Two lightweight suites cover the HTML/dialog contract, malformed storage, search without Mapbox and plain-text post rendering; no real-browser or automated accessibility scan exists | ⚠️ Open |
 | 🌍 **No internationalization** | All UI text is hardcoded Brazilian Portuguese; the three README files are the only multilingual surface | ➕ Intentional (prototype scope) |
 | 🎙️ **Simulated voice search/mode** | Both `#speech-btn` and `#toggle-voz` only fake the behavior via `alert()` and a hardcoded string; no real Speech Recognition API is used | ➕ Intentional |
 | 🗺️ **Sample-only location data** | Only 3 seed locations exist, all with placeholder Unsplash photos | ➕ Intentional (prototype scope) |

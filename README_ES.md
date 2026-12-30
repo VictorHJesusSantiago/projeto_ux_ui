@@ -748,8 +748,8 @@ stateDiagram-v2
 |------------|------|-----------------|
 | 🔑 **Token de acceso Mapbox fijo en el código** | `mapboxgl.accessToken` es un token público literal confirmado directamente en `scripts.js` | Moverlo a una variable de entorno/archivo de configuración en tiempo de build, y rotar el token antes de cualquier uso en producción |
 | 🌐 **Sin backend, sin autenticación** | Cada "usuario" es anónimo e indistinguible; cualquiera que abra el archivo puede publicar, valorar o confirmar como si fuera cualquier usuario | Requeriría un backend real con sesión/autenticación antes de ir más allá de un prototipo |
-| 🧬 **Inyección de HTML no escapado vía template literal** | `renderizarLista`, `renderizarComunidade`, `renderizarDetalheLocal` interpolan datos (incluido el texto libre `post.texto` del formulario de nueva publicación) directamente en `innerHTML` | Sanitizar/escapar el texto proporcionado por el usuario o cambiar a asignación vía `textContent` antes de aceptar entradas de usuarios reales |
-| 💾 **Lectura de `localStorage` no validada** | `carregarPreferencias()` llama a `JSON.parse(localStorage.getItem(...))` sin try/catch | Un valor corrupto o manipulado lanza una excepción no controlada y puede romper el arranque de la app; envolver en `try/catch` con un valor de reserva seguro |
+| 🧬 **Renderización de los datos del catálogo** | La lista y los detalles usan plantillas HTML para el catálogo integrado | Use texto y propiedades del DOM al integrar datos externos |
+| 💾 **Estado de `localStorage` validado parcialmente** | `lerEstadoLocal()` controla JSON malformado y rechaza valores que no sean objetos, pero no valida cada campo de objetos válidos | Valide los campos de preferencias y los contadores de gamificación persistidos antes de depender de ellos |
 | 📛 **Sin Política de Seguridad de Contenido** | `index.html` no define ninguna meta etiqueta de CSP | Añadir una CSP que restrinja las fuentes de script/style/connect a self + Mapbox para reducir el radio de impacto de las inyecciones |
 | 🗺️ **Dependencia de mapa de terceros sin SRI** | Las etiquetas `<script>`/`<link>` de Mapbox no tienen atributos `integrity`/`crossorigin` | Añadir hashes de Subresource Integrity, o alojar localmente una build fija de Mapbox |
 | 🧪 **Sin límites de longitud de entrada** | El texto de reseña, el texto de publicación y las etiquetas aceptan longitud arbitraria | Añadir límites de longitud en el cliente para reducir el riesgo de abuso/hinchazón del DOM antes de cualquier despliegue real |
@@ -840,9 +840,9 @@ python3 -m http.server 8000
 <summary>▶️ <strong>Haga clic para expandir / contraer esta sección</strong></summary>
 
 > [!IMPORTANT]
-> No existe **ninguna herramienta de prueba, test runner ni archivo de prueba en ningún lugar de este repositorio**. Sin `package.json`, sin `jest.config`, sin `playwright.config`, sin `cypress.json`, nada bajo un directorio `test/` o `__tests__/`. Esta sección documenta ese hecho con claridad y propone la suite que este proyecto debería tener.
+> Las pruebas de contrato y comportamiento usan las bibliotecas estándar de Python y Node.js.
 
-### Arquitectura de Pruebas (Propuesta)
+### Arquitectura adicional de pruebas (propuesta)
 
 ```mermaid
 flowchart TB
@@ -867,22 +867,14 @@ flowchart TB
 
 | Archivo | Estado |
 |------|--------|
-| *(ninguno encontrado)* | ⬜ Ausente |
+| `tests/test_static_site.py` | Contrato del documento HTML y del diálogo |
+| `tests/site_behavior.test.js` | Búsqueda sin mapa, preferencias y publicaciones como texto |
 
-### Ejecutando las Pruebas (Configuración Propuesta)
+### Ejecutando las Pruebas
 
 ```bash
-# Nada de esto existe todavía — esta es la configuración que habría que añadir:
-
-# 1. Añadir un package.json e instalar las herramientas
-npm init -y
-npm install --save-dev @axe-core/playwright playwright vitest
-
-# 2. Auditoría de accesibilidad por pantalla (ejemplo)
-npx playwright test tests/a11y.spec.js
-
-# 3. Pruebas unitarias para la lógica de filtro de la API simulada
-npx vitest run tests/simularChamadaAPI.test.js
+python -m unittest discover --start-directory tests --pattern 'test_*.py' --verbose
+node --test tests/site_behavior.test.js
 ```
 
 ### Lista de Verificación de Aceptación Manual
@@ -906,7 +898,7 @@ npx vitest run tests/simularChamadaAPI.test.js
 
 </details>
 
-## 📊 Métricas & Monitoreo
+## 📊 Métricas & Monitorización
 
 <details>
 <summary>▶️ <strong>Haga clic para expandir / contraer esta sección</strong></summary>
@@ -970,14 +962,14 @@ ls package.json 2>/dev/null || echo "package.json no presente"
 <summary>▶️ <strong>Haga clic para expandir / contraer esta sección</strong></summary>
 
 > [!IMPORTANT]
-> Este proyecto es un prototipo didáctico de UX/UI construido para demostrar un proceso de Diseño Centrado en el Usuario y patrones de front-end accesibles. Intencionalmente no tiene backend, no tiene capa de persistencia más allá de `localStorage`, y no tiene suite de pruebas automatizadas.
+> Este proyecto es un prototipo didáctico de UX/UI para demostrar un proceso de Diseño Centrado en el Usuario y patrones accesibles de front-end. No tiene backend, solo persiste en `localStorage` y cuenta con dos suites ligeras de contrato/comportamiento; la accesibilidad en un navegador real aún no se ha probado.
 
 | Categoría | Problema | Estado |
 |----------|-------|--------|
 | 🔌 **Sin backend real** | `simularChamadaAPI()` es un mock fijo en memoria; no hay servidor, base de datos ni API de red para los datos de la aplicación | ➕ Intencional |
 | 💾 **Persistencia parcial** | Solo las preferencias y los contadores de gamificación sobreviven a una recarga; las reseñas, nuevas publicaciones, "me gusta" y conteos de confirmación se reinician al actualizar | ⚠️ Abierto |
-| 🔑 **Token de Mapbox fijo en el código** | Un token público de demostración está confirmado directamente en `scripts.js` | ⚠️ Abierto |
-| 🧪 **Sin pruebas automatizadas** | Ningún test runner, archivo de prueba o configuración de CI en ningún lugar del repositorio | ⚠️ Abierto |
+| 🔑 **Token público de demostración de Mapbox** | Un token público de demostración está integrado en `js/scripts.js`, como exige un cliente estático | Use un token público exclusivo del proyecto y restrínjalo por origen permitido y alcances necesarios | ⚠️ Abierto |
+| 🧪 **Pruebas automatizadas limitadas** | Dos suites ligeras cubren el contrato HTML/diálogo, almacenamiento malformado, búsqueda sin Mapbox y publicaciones como texto; no hay navegador real ni análisis automatizado de accesibilidad | ⚠️ Abierto |
 | 🌍 **Sin internacionalización** | Todo el texto de la interfaz es portugués brasileño fijo; los tres archivos README son la única superficie multilingüe | ➕ Intencional (alcance de prototipo) |
 | 🎙️ **Búsqueda/modo de voz simulados** | Tanto `#speech-btn` como `#toggle-voz` solo simulan el comportamiento vía `alert()` y una cadena fija; no se usa ninguna API real de reconocimiento de voz | ➕ Intencional |
 | 🗺️ **Datos de lugares solo de muestra** | Solo existen 3 lugares semilla, todos con fotos de marcador de posición de Unsplash | ➕ Intencional (alcance de prototipo) |
