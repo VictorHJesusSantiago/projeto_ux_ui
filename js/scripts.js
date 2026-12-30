@@ -2,7 +2,10 @@
     'use strict';
 
     document.addEventListener('DOMContentLoaded', () => {
-        mapboxgl.accessToken = 'pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTAwM3IzMnBvM3Q1a2RmcGoifQ.pB6VBzFfCsOFZcUFG5KOb2g';         
+        const mapboxgl = window.mapboxgl;
+        if (mapboxgl) {
+            mapboxgl.accessToken = 'pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTAwM3IzMnBvM3Q1a2RmcGoifQ.pB6VBzFfCsOFZcUFG5KOb2g';
+        }
         const dbLocais = [
             {
                 id: 'hotel1',
@@ -145,6 +148,7 @@
         let gamificationStats = { avaliacoes: 0, roteiros: 0 };
         let ultimosResultadosFiltrados = [];
         let map;
+        let mapaDisponivel = Boolean(mapboxgl);
         let currentMarkers = [];
         let currentLocalRating = 0; 
 
@@ -158,14 +162,14 @@
         const searchBtn = document.getElementById('search-btn');
         const filterButtons = document.querySelectorAll('.filter-btn');
         const otherFilterButtons = document.querySelectorAll('.filter-btn-other'); 
-        const categoryButtons = document.querySelectorAll('.category-btn');
+        const categoryButtons = document.querySelectorAll('.category-buttons .category-btn[data-categoria]');
 
         const resultadosTitulo = document.getElementById('resultados-titulo');
         const btnMapa = document.getElementById('btn-mapa');
         const btnLista = document.getElementById('btn-lista');
         const mapView = document.getElementById('map-view');
         const listView = document.getElementById('list-view');
-        const mapboxMap = document.getElementById('mapbox-map');
+        const mapaStatus = document.getElementById('mapa-status');
         const listViewContainer = document.getElementById('list-view-container');
         const resultadosLoading = document.getElementById('resultados-loading');
 
@@ -197,13 +201,30 @@
         const toggleLeitura = document.getElementById('toggle-leitura'); 
         const toggleVoz = document.getElementById('toggle-voz');
 
+        function lerEstadoLocal(chave, padrao) {
+            try {
+                const estado = JSON.parse(localStorage.getItem(chave));
+                return estado && typeof estado === 'object' && !Array.isArray(estado) ? estado : padrao;
+            } catch {
+                return padrao;
+            }
+        }
+
+        function salvarEstadoLocal(chave, estado) {
+            try {
+                localStorage.setItem(chave, JSON.stringify(estado));
+            } catch (error) {
+                console.warn('O navegador não permitiu salvar as configurações desta sessão.', error);
+            }
+        }
+
         function salvarPreferencias() {
-            localStorage.setItem('acessoTripPreferencias', JSON.stringify(preferenciasUsuario));
+            salvarEstadoLocal('acessoTripPreferencias', preferenciasUsuario);
         }
 
         function carregarPreferencias() {
-            preferenciasUsuario = JSON.parse(localStorage.getItem('acessoTripPreferencias')) || { ultimaView: 'mapa' };
-            gamificationStats = JSON.parse(localStorage.getItem('acessoTripGamification')) || { avaliacoes: 0, roteiros: 0 };
+            preferenciasUsuario = lerEstadoLocal('acessoTripPreferencias', { ultimaView: 'mapa' });
+            gamificationStats = lerEstadoLocal('acessoTripGamification', { avaliacoes: 0, roteiros: 0 });
 
             if (preferenciasUsuario.altoContraste) {
                 body.classList.add('high-contrast');
@@ -227,7 +248,7 @@
         }
 
         function salvarGamification() {
-            localStorage.setItem('acessoTripGamification', JSON.stringify(gamificationStats));
+            salvarEstadoLocal('acessoTripGamification', gamificationStats);
         }
 
         const showLoader = (loader) => loader.classList.remove('hidden');
@@ -281,7 +302,10 @@
                 `;
                 li.addEventListener('click', () => abrirDetalheLocal(local.id));
                 li.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') abrirDetalheLocal(local.id);
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        abrirDetalheLocal(local.id);
+                    }
                 });
                 listViewContainer.appendChild(li);
             });
@@ -347,6 +371,29 @@
             });
 
             map.fitBounds(bounds, { padding: 50, maxZoom: 15, duration: 1000 });
+        }
+
+        function atualizarVisualizacao(locais) {
+            if (mapaDisponivel) {
+                try {
+                    renderizarMapa(locais);
+                } catch (error) {
+                    console.warn('Não foi possível inicializar ou atualizar o mapa.', error);
+                    mapaDisponivel = false;
+                }
+            }
+
+            if (!mapaDisponivel) {
+                mapView.hidden = true;
+                btnMapa.disabled = true;
+                mapaStatus.textContent = 'Mapa indisponível. Os locais estão disponíveis na lista.';
+                listView.classList.remove('hidden');
+                btnLista.classList.add('toggle-active');
+                btnMapa.classList.remove('toggle-active');
+                return;
+            }
+
+            alternarView(preferenciasUsuario.ultimaView || 'mapa');
         }
         
 
@@ -425,26 +472,31 @@
                 communityFeed.innerHTML = '<p>Ainda não há posts. Seja o primeiro!</p>';
                 return;
             }
-            const postsOrdenados = dbPosts.sort((a, b) => (a.data.includes('Agora') ? -1 : 1));
-
-            postsOrdenados.forEach(post => {
+            dbPosts.forEach(post => {
                 const postElement = document.createElement('article');
                 postElement.className = 'feed-post';
                 postElement.innerHTML = `
-                    <h4>${post.autor}</h4>
+                    <h4></h4>
                     <div class="post-meta">
-                        <span>${post.data}</span>
+                        <span></span>
                     </div>
-                    <p>${post.texto}</p>
-                    <small>${post.tags}</small>
-                    <button class="like-btn ${post.liked ? 'liked' : ''}" data-post-id="${post.id}" aria-label="Curtir post">
-                        <span aria-hidden="true">❤️</span> <span class="like-count">${post.likes}</span>
+                    <p></p>
+                    <small></small>
+                    <button class="like-btn" aria-label="Curtir post">
+                        <span aria-hidden="true">❤️</span> <span class="like-count"></span>
                     </button>
                 `;
+                postElement.querySelector('h4').textContent = post.autor;
+                postElement.querySelector('.post-meta span').textContent = post.data;
+                postElement.querySelector('p').textContent = post.texto;
+                postElement.querySelector('small').textContent = post.tags;
+                const likeButton = postElement.querySelector('.like-btn');
+                likeButton.dataset.postId = post.id;
+                likeButton.classList.toggle('liked', post.liked);
+                likeButton.setAttribute('aria-pressed', String(post.liked));
+                likeButton.querySelector('.like-count').textContent = post.likes;
+                likeButton.addEventListener('click', handleLikePost);
                 communityFeed.appendChild(postElement);
-            });
-            document.querySelectorAll('.like-btn').forEach(button => {
-                button.addEventListener('click', handleLikePost);
             });
         }
 
@@ -466,13 +518,15 @@
                 resultadosTitulo.textContent = `${locaisFiltrados.length} ${cat} Encontrados`;
 
                 renderizarLista(locaisFiltrados);
-                renderizarMapa(locaisFiltrados);
-                
-                alternarView(preferenciasUsuario.ultimaView || 'mapa');
+                atualizarVisualizacao(locaisFiltrados);
             
             } catch (error) {
                 console.error("Erro ao buscar ou renderizar resultados:", error);
-                listViewContainer.innerHTML = `<li class="list-item">Ocorreu um erro ao buscar os locais: ${error.message}. Tente novamente.</li>`;
+                const aviso = document.createElement('li');
+                aviso.className = 'list-item';
+                aviso.textContent = 'Ocorreu um erro ao buscar os locais. Tente novamente.';
+                listViewContainer.replaceChildren(aviso);
+                listView.classList.remove('hidden');
             
             } finally {
                 hideLoader(resultadosLoading);
@@ -485,8 +539,7 @@
             resultadosTitulo.textContent = `${ultimosResultadosFiltrados.length} ${cat} Encontrados`;
             
             renderizarLista(ultimosResultadosFiltrados);
-            renderizarMapa(ultimosResultadosFiltrados);
-            alternarView(preferenciasUsuario.ultimaView || 'mapa');
+            atualizarVisualizacao(ultimosResultadosFiltrados);
         }
 
         function abrirDetalheLocal(id) {
@@ -514,6 +567,7 @@
         }
         
         function alternarView(view) {
+            if (!mapaDisponivel) return;
             const isDesktop = window.innerWidth >= 1024;
 
             if (isDesktop) {
@@ -674,6 +728,7 @@
             post.liked = !post.liked;
             post.likes += post.liked ? 1 : -1;
             button.classList.toggle('liked', post.liked);
+            button.setAttribute('aria-pressed', String(post.liked));
             button.querySelector('.like-count').textContent = post.likes;
         }
 
@@ -734,10 +789,10 @@
             });
         });
 
-        fab.addEventListener('click', () => modal.setAttribute('aria-hidden', 'false'));
-        closeModal.addEventListener('click', () => modal.setAttribute('aria-hidden', 'true'));
+        fab.addEventListener('click', () => modal.showModal());
+        closeModal.addEventListener('click', () => modal.close());
         modal.addEventListener('click', (e) => {
-            if (e.target === modal) modal.setAttribute('aria-hidden', 'true');
+            if (e.target === modal) modal.close();
         });
 
         toggleContraste.addEventListener('change', (e) => {
@@ -770,4 +825,4 @@
         inicializarApp();
 
     });
-})(); 
+})();

@@ -16,6 +16,7 @@
     --cor-inclusao-fundo: #f4eef7;
     --cor-texto-principal: #333;
     --cor-texto-secundario: #555;
+    --cor-texto-sobre-primaria: #fff;
     --cor-borda: #ddd;
     --cor-fundo-card: #ffffff;
     --sombra-card: 0 2px 8px rgba(0,0,0,0.08);
@@ -207,7 +208,7 @@ header h1, header h2 {
 }
 #search-btn {
     background-color: var(--cor-primaria);
-    color: white;
+    color: var(--cor-texto-sobre-primaria);
 }
 #search-btn:hover {
     background-color: var(--cor-primaria-escura);
@@ -304,7 +305,7 @@ header h1, header h2 {
 }
 .view-toggle button.toggle-active {
     background: var(--cor-primaria);
-    color: white;
+    color: var(--cor-texto-sobre-primaria);
     box-shadow: inset 0 0 0 1px var(--cor-primaria-escura);
 }
 .view-toggle button:hover:not(.toggle-active) {
@@ -324,6 +325,12 @@ header h1, header h2 {
 #mapbox-map {
     border-radius: 8px;
     border: 1px solid var(--cor-borda);
+}
+#map-view[hidden] {
+    display: none !important;
+}
+#mapa-status {
+    margin: 0;
 }
 .map-pin-style {
     width: 20px;
@@ -353,7 +360,7 @@ header h1, header h2 {
     width: 100%;
     padding: 8px 12px;
     background: var(--cor-primaria);
-    color: white;
+    color: var(--cor-texto-sobre-primaria);
     border: none;
     border-radius: 6px;
     cursor: pointer;
@@ -419,7 +426,7 @@ header h1, header h2 {
 .list-item .categoria-tag {
     display: inline-block;
     background: var(--cor-primaria-clara);
-    color: white;
+    color: #000;
     padding: 0.2rem 0.6rem;
     border-radius: 12px;
     font-size: 0.75rem;
@@ -559,7 +566,7 @@ header h1, header h2 {
     font-size: 1rem;
     font-weight: bold;
     background: var(--cor-sucesso);
-    color: white;
+    color: #000;
     border: none;
     border-radius: 8px;
     cursor: pointer;
@@ -629,7 +636,7 @@ header h1, header h2 {
     width: 100%;
     padding: 0.8rem 1rem;
     background: var(--cor-primaria);
-    color: white;
+    color: var(--cor-texto-sobre-primaria);
     border: none;
     border-radius: 8px;
     font-weight: 600;
@@ -656,6 +663,9 @@ header h1, header h2 {
     background: var(--cor-fundo-card);
     box-shadow: var(--sombra-card);
 }
+#form-novo-post.hidden {
+    display: none;
+}
 #form-novo-post textarea {
     width: 100%;
     min-height: 80px;
@@ -674,10 +684,16 @@ header h1, header h2 {
     font-size: 1rem;
     outline: none;
 }
+#form-novo-post textarea:focus-visible,
+#form-novo-post input:focus-visible,
+#nova-avaliacao-texto:focus-visible {
+    outline: 2px solid var(--cor-primaria);
+    outline-offset: 2px;
+}
 #form-novo-post button {
     padding: 0.8rem 1rem;
     background: var(--cor-primaria);
-    color: white;
+    color: var(--cor-texto-sobre-primaria);
     border: none;
     border-radius: 8px;
     font-weight: 600;
@@ -827,7 +843,7 @@ header h1, header h2 {
     width: 56px;
     height: 56px;
     background-color: var(--cor-primaria);
-    color: white;
+    color: var(--cor-texto-sobre-primaria);
     border: none;
     border-radius: 50%;
     font-size: 1.8rem;
@@ -845,37 +861,23 @@ header h1, header h2 {
 
 
 .modal {
-    position: absolute;
-    z-index: 200;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0,0,0,0.6);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.3s ease-in-out, visibility 0.3s;
+    width: min(90%, 380px);
+    max-height: 90vh;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    color: inherit;
+    background: var(--cor-fundo-card);
 }
-.modal[aria-hidden="false"] {
-    opacity: 1;
-    visibility: visible;
+.modal::backdrop {
+    background-color: rgba(0,0,0,0.6);
 }
 .modal-content {
     background-color: var(--cor-fundo-card);
     padding: 1.5rem;
     border-radius: 12px;
-    width: 90%;
-    max-width: 380px;
     position: relative;
     box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-    transform: translateY(20px);
-    transition: transform 0.3s ease-out;
-}
-.modal[aria-hidden="false"] .modal-content {
-    transform: translateY(0);
 }
 
 .close-btn {
@@ -907,6 +909,7 @@ body.high-contrast {
     --cor-inclusao-fundo: #330033;
     --cor-texto-principal: #FFFFFF;
     --cor-texto-secundario: #DDDDDD;
+    --cor-texto-sobre-primaria: #000;
     --cor-borda: #888888;
     --cor-fundo-card: #000000;
     --sombra-card: none;
@@ -1041,6 +1044,9 @@ body.reading-mode .user-photos figure {
     align-items: center;
     z-index: 50;
     transition: opacity 0.3s ease-in-out;
+}
+.loading-overlay.hidden {
+    display: none;
 }
 body.high-contrast .loading-overlay {
     background: rgba(0, 0, 0, 0.9);
