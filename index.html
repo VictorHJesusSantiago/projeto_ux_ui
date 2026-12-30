@@ -82,6 +82,7 @@
                 <button id="btn-lista" aria-label="Visualizar em lista">Lista</button>
             </div>
 
+            <p id="mapa-status" role="status"></p>
             <div class="desktop-results-container">
                 
                 <div id="list-view-wrapper">
@@ -216,11 +217,11 @@
             </section>
         </main>
 
-        <button id="fab-assistente" aria-label="Abrir assistente de acessibilidade"><span aria-hidden="true">🤖</span></button>
+        <button id="fab-assistente" aria-label="Abrir assistente de acessibilidade" aria-haspopup="dialog" aria-controls="modal-assistente"><span aria-hidden="true">🤖</span></button>
 
-        <div id="modal-assistente" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+        <dialog id="modal-assistente" class="modal" aria-labelledby="modal-title">
             <div class="modal-content">
-                <button id="close-modal" class="close-btn" aria-label="Fechar modal">&times;</button>
+                <button id="close-modal" class="close-btn" aria-label="Fechar modal" autofocus>&times;</button>
                 <h3 id="modal-title">Assistente de Acessibilidade</h3>
                 <div class="setting-item">
                     <label for="toggle-contraste">Alto Contraste</label>
@@ -239,7 +240,7 @@
                     <input type="checkbox" id="toggle-voz" class="toggle-switch" aria-label="Ativar ou desativar modo voz">
                 </div>
             </div>
-        </div>
+        </dialog>
 
     </div> 
     <script src="js/scripts.js"></script>
